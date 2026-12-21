@@ -92,10 +92,25 @@ function compareSnapshots(older, newer) {
   for (const o of older.objects) if (!newObjects.has(o)) changes.push(`Object removed: ${o}`);
 
   const sheetNames = [...new Set([...Object.keys(older.sheets), ...Object.keys(newer.sheets)])].sort();
+  const filterChanges = new Map();
   for (const name of sheetNames) {
-    if (!(name in older.sheets)) changes.push(`Sheet added to dashboard: ${name}`);
-    else if (!(name in newer.sheets)) changes.push(`Sheet removed from dashboard: ${name}`);
-    else compareMaps(older.sheets[name], newer.sheets[name], (field) => `Filter ${field} on ${name}`, changes);
+    if (!(name in older.sheets)) { changes.push(`Sheet added to dashboard: ${name}`); continue; }
+    if (!(name in newer.sheets)) { changes.push(`Sheet removed from dashboard: ${name}`); continue; }
+    const oldFilters = older.sheets[name];
+    const newFilters = newer.sheets[name];
+    const fields = [...new Set([...Object.keys(oldFilters), ...Object.keys(newFilters)])].sort();
+    for (const field of fields) {
+      const before = oldFilters[field] || "(no filter)";
+      const after = newFilters[field] || "(no filter)";
+      if (before === after) continue;
+      const key = JSON.stringify([field, before, after]);
+      if (!filterChanges.has(key)) filterChanges.set(key, []);
+      filterChanges.get(key).push(name);
+    }
+  }
+  for (const [key, sheets] of filterChanges) {
+    const [field, before, after] = JSON.parse(key);
+    changes.push(`Filter ${field} changed: ${before} → ${after} (on ${sheets.join(", ")})`);
   }
 
   compareMaps(older.parameters, newer.parameters, (name) => `Parameter ${name}`, changes);
@@ -174,7 +189,7 @@ function render() {
 }
 
 async function compare() {
-  const from = checkpoints.find((c) => String(c.number) === $("from-select").value);
+  let from = checkpoints.find((c) => String(c.number) === $("from-select").value);
   if (!from) return;
   const toValue = $("to-select").value;
   let newer;
@@ -183,7 +198,8 @@ async function compare() {
     newer = await takeSnapshot();
     toName = "now";
   } else {
-    const to = checkpoints.find((c) => String(c.number) === toValue);
+    let to = checkpoints.find((c) => String(c.number) === toValue);  
+    if (to.number < from.number) [from, to] = [to, from];
     newer = to.snapshot;
     toName = `#${to.number}`;
   }
