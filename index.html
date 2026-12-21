@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Dashboard Checkpoints</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <!-- The Tableau library must load before our code. -->
+  <script src="lib/tableau.extensions.1.latest.min.js"></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <h1>Dashboard Checkpoints</h1>
+  <p id="info" class="muted">Starting...</p>
+
+  <div class="row">
+    <input id="note" type="text" maxlength="200" placeholder="Note, e.g. Removed Furniture from Category filter">
+    <button id="save-button">Save checkpoint</button>
+  </div>
+  <p id="status"></p>
+
+  <h2>Checkpoints</h2>
+  <table>
+    <thead><tr><th>#</th><th>Saved</th><th>Note</th></tr></thead>
+    <tbody id="history"></tbody>
+  </table>
+  <p id="empty" class="muted">No checkpoints yet.</p>
+
+  <h2>Compare</h2>
+  <div class="row">
+    <select id="from-select"></select>
+    <span>to</span>
+    <select id="to-select"></select>
+    <button id="compare-button" class="secondary">Compare</button>
+  </div>
+  <div id="changes"></div>
+</body>
+</html>
